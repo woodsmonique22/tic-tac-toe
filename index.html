@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe 🎮</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      padding: 20px;
+    }
+
+    h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      background: linear-gradient(90deg, #ff6b9d, #c44dff, #6b9dff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 5px;
+      text-align: center;
+    }
+
+    /* PICKER SCREEN */
+    #picker-screen { width: 100%; max-width: 600px; text-align: center; }
+    #picker-screen p.intro { opacity: 0.8; margin-bottom: 20px; font-size: 1rem; }
+
+    .picker-section {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 15px;
+    }
+
+    .picker-section h3 { font-size: 1rem; margin-bottom: 12px; font-weight: 800; }
+    .picker-section h3 span {
+      background: linear-gradient(90deg, #ff6b9d, #c44dff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .tab {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: linear-gradient(90deg, #ff6b9d, #c44dff);
+      border-color: transparent;
+    }
+
+    .emoji-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .emoji-btn {
+      width: 46px;
+      height: 46px;
+      font-size: 1.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.08);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .emoji-btn:hover { background: rgba(255,255,255,0.18); transform: scale(1.12); }
+    .emoji-btn.selected { border-color: #ff6b9d; background: rgba(255,107,157,0.25); transform: scale(1.12); }
+    .emoji-btn.blocked { opacity: 0.25; cursor: not-allowed; pointer-events: none; }
+
+    .sel-display { font-size: 1.8rem; margin-top: 8px; }
+
+    .start-btn {
+      background: linear-gradient(90deg, #ff6b9d, #c44dff);
+      color: #fff;
+      border: none;
+      padding: 14px 40px;
+      border-radius: 30px;
+      font-size: 1.1rem;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 5px;
+    }
+
+    .start-btn:hover { transform: scale(1.05); opacity: 0.9; }
+    .start-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    /* GAME SCREEN */
+    #game-screen { display: none; width: 100%; max-width: 500px; flex-direction: column; align-items: center; }
+
+    #scoreboard {
+      display: flex;
+      gap: 40px;
+      margin-bottom: 15px;
+      background: rgba(255,255,255,0.08);
+      padding: 12px 35px;
+      border-radius: 50px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .score { display: flex; flex-direction: column; align-items: center; }
+    .player-name { font-size: 0.8rem; opacity: 0.7; font-weight: 600; }
+    .score-count {
+      font-size: 2rem; font-weight: 800;
+      background: linear-gradient(90deg, #ff6b9d, #c44dff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #status { font-size: 1.1rem; margin-bottom: 15px; font-weight: 700; text-align: center; }
+
+    #board { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 20px; }
+
+    .cell {
+      width: 110px; height: 110px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem; cursor: pointer;
+      transition: background 0.15s; background: transparent;
+    }
+
+    .cell:nth-child(1),.cell:nth-child(2),.cell:nth-child(3){ border-bottom: 4px solid rgba(255,255,255,0.3); }
+    .cell:nth-child(7),.cell:nth-child(8),.cell:nth-child(9){ border-top: 4px solid rgba(255,255,255,0.3); }
+    .cell:nth-child(1),.cell:nth-child(4),.cell:nth-child(7){ border-right: 4px solid rgba(255,255,255,0.3); }
+    .cell:nth-child(3),.cell:nth-child(6),.cell:nth-child(9){ border-left: 4px solid rgba(255,255,255,0.3); }
+
+    .cell:hover:not(.taken) { background: rgba(255,255,255,0.08); }
+    .cell.taken { cursor: not-allowed; }
+    .cell.winner { background: rgba(255,107,157,0.2); border-radius: 8px; }
+    .cell span { display: block; animation: popIn 0.2s cubic-bezier(0.175,0.885,0.32,1.275); }
+
+    @keyframes popIn {
+      0% { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+    .main-btn {
+      background: linear-gradient(90deg, #ff6b9d, #c44dff);
+      color: #fff; border: none;
+      padding: 12px 24px; border-radius: 30px;
+      font-size: 0.95rem; font-family: 'Nunito', sans-serif;
+      font-weight: 800; cursor: pointer; transition: all 0.2s;
+    }
+
+    .main-btn:hover { transform: scale(1.05); opacity: 0.9; }
+
+    /* WIN SCREEN */
+    #win-screen {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      align-items: center; justify-content: center;
+      z-index: 200; flex-direction: column;
+    }
+
+    .win-box {
+      background: linear-gradient(135deg, #1a1a3e, #2d1b69);
+      border: 2px solid #c44dff; border-radius: 24px;
+      padding: 45px 55px; text-align: center;
+      max-width: 380px; width: 90%;
+      animation: slideUp 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+    }
+
+    @keyframes slideUp {
+      0% { transform: translateY(60px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    .win-box h2 {
+      font-family: 'Fredoka One', cursive; font-size: 2.2rem;
+      background: linear-gradient(90deg, #ff6b9d, #c44dff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .win-box p { color: #c44dff; margin-bottom: 22px; font-weight: 600; }
+    .win-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    .confetti-piece {
+      position: fixed; top: -10px; border-radius: 2px;
+      animation: fall linear forwards; z-index: 300;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    @media (max-width: 380px) {
+      .cell { width: 88px; height: 88px; font-size: 2.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Tic Tac Toe 🎮</h1>
+
+<!-- PICKER SCREEN -->
+<div id="picker-screen">
+  <p class="intro">Choose your game mode and pick your emoji!</p>
+
+  <!-- MODE -->
+  <div class="picker-section">
+    <h3><span>Game Mode</span></h3>
+    <div class="tabs">
+      <button class="tab active" onclick="setMode('2player',this)">👥 2 Players</button>
+      <button class="tab" onclick="setMode('ai',this)">🤖 vs AI</button>
+    </div>
+  </div>
+
+  <!-- PLAYER 1 -->
+  <div class="picker-section">
+    <h3><span>Player 1</span> — Pick your symbol</h3>
+    <div class="tabs" id="cats1"></div>
+    <div class="emoji-grid" id="grid1"></div>
+    <div class="sel-display" id="sel1">👆 Pick one above!</div>
+  </div>
+
+  <!-- PLAYER 2 -->
+  <div class="picker-section">
+    <h3 id="p2-title"><span>Player 2</span> — Pick your symbol</h3>
+    <div class="tabs" id="cats2"></div>
+    <div class="emoji-grid" id="grid2"></div>
+    <div class="sel-display" id="sel2">👆 Pick one above!</div>
+  </div>
+
+  <button class="start-btn" id="startBtn" onclick="startGame()" disabled>Let's Play! 🎮</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+  <div id="scoreboard">
+    <div class="score">
+      <span class="player-name" id="p1name">P1</span>
+      <span class="score-count" id="score1">0</span>
+    </div>
+    <div class="score">
+      <span class="player-name" id="p2name">P2</span>
+      <span class="score-count" id="score2">0</span>
+    </div>
+  </div>
+  <p id="status">Player 1's turn</p>
+  <div id="board">
+    <div class="cell" data-index="0"></div>
+    <div class="cell" data-index="1"></div>
+    <div class="cell" data-index="2"></div>
+    <div class="cell" data-index="3"></div>
+    <div class="cell" data-index="4"></div>
+    <div class="cell" data-index="5"></div>
+    <div class="cell" data-index="6"></div>
+    <div class="cell" data-index="7"></div>
+    <div class="cell" data-index="8"></div>
+  </div>
+  <div class="btns">
+    <button class="main-btn" onclick="restartGame()">Restart 🔄</button>
+    <button class="main-btn" onclick="goBack()">Change Emojis 🎨</button>
+  </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="win-screen">
+  <div class="win-box">
+    <h2 id="win-msg">🎉 You Win!</h2>
+    <p id="win-sub">Great game!</p>
+    <div class="win-btns">
+      <button class="main-btn" onclick="restartGame()">Play Again 🎮</button>
+      <button class="main-btn" onclick="goBack()">New Emojis 🎨</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== EMOJI CATEGORIES =====
+  const cats = {
+    '❤️ Hearts':  ['❤️','💜','💙','💚','💛','🧡','🤍','🖤','💗','💕','💖','💝','💞','💓'],
+    '⭐ Stars':   ['⭐','🌙','✨','🌟','💫','🌠','☀️','🌈','⚡','🔥','🌊','❄️','🌪️','🎆'],
+    '🐾 Animals': ['🐶','🐱','🐼','🦊','🐨','🐸','🦋','🐝','🦄','🐙','🦁','🐯','🐧','🦋'],
+    '🍕 Food':    ['🍕','🍔','🌮','🍩','🍦','🧁','🍭','🍓','🍉','🍋','🥑','🍪','🎂','🍫'],
+    '🌸 Nature':  ['🌸','🌺','🌻','🍀','🌿','🍁','🌴','🌹','🌷','🌾','🍄','🌵','🎋','🪴'],
+    '⚽ Sports':  ['⚽','🏀','🎾','🏈','⚾','🎯','🏆','🎮','🎲','🎪','🏅','🥇','🎳','🎰'],
+    '💎 Gems':    ['💎','💍','👑','🔮','🪄','🎩','🎭','🎨','🎬','🎤','🎵','🎶','🎸','🎹'],
+    '🚀 Space':   ['🚀','🛸','👽','🌍','🌕','☄️','🔭','🛰️','💥','🪐','🌌','👾','🤖','🌟'],
+  };
+
+  let gameMode = '2player';
+  let p1Sym = null, p2Sym = null;
+  let p1Cat = Object.keys(cats)[0];
+  let p2Cat = Object.keys(cats)[0];
+
+  function buildPicker(pNum) {
+    const catEl = document.getElementById(`cats${pNum}`);
+    const gridEl = document.getElementById(`grid${pNum}`);
+    const curCat = pNum === 1 ? p1Cat : p2Cat;
+    const otherSym = pNum === 1 ? p2Sym : p1Sym;
+
+    catEl.innerHTML = '';
+    Object.keys(cats).forEach(cat => {
+      const b = document.createElement('button');
+      b.className = 'tab' + (cat === curCat ? ' active' : '');
+      b.textContent = cat;
+      b.onclick = () => {
+        if (pNum === 1) p1Cat = cat; else p2Cat = cat;
+        buildPicker(pNum);
+      };
+      catEl.appendChild(b);
+    });
+
+    gridEl.innerHTML = '';
+    const mySym = pNum === 1 ? p1Sym : p2Sym;
+    cats[curCat].forEach(e => {
+      const b = document.createElement('button');
+      b.className = 'emoji-btn';
+      b.textContent = e;
+      if (e === mySym) b.classList.add('selected');
+      if (e === otherSym) b.classList.add('blocked');
+      b.onclick = () => {
+        if (pNum === 1) p1Sym = e; else p2Sym = e;
+        document.getElementById(`sel${pNum}`).textContent = `You picked: ${e}`;
+        buildPicker(1); buildPicker(2);
+        checkStart();
+      };
+      gridEl.appendChild(b);
+    });
+  }
+
+  function checkStart() {
+    document.getElementById('startBtn').disabled = !(p1Sym && p2Sym && p1Sym !== p2Sym);
+  }
+
+  function setMode(mode, btn) {
+    gameMode = mode;
+    document.querySelectorAll('#picker-screen .tabs:first-of-type .tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const title = document.getElementById('p2-title');
+    title.innerHTML = mode === 'ai'
+      ? '<span>AI Bot 🤖</span> — Pick its symbol'
+      : '<span>Player 2</span> — Pick your symbol';
+    if (mode === 'ai') {
+      p2Sym = null;
+      document.getElementById('sel2').textContent = '👆 Pick one above!';
+      buildPicker(2);
+      checkStart();
+    }
+  }
+
+  buildPicker(1);
+  buildPicker(2);
+
+  function startGame() {
+    document.getElementById('picker-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'flex';
+    document.getElementById('p1name').textContent = `P1 ${p1Sym}`;
+    document.getElementById('p2name').textContent = gameMode === 'ai' ? `AI ${p2Sym}` : `P2 ${p2Sym}`;
+    resetBoard();
+  }
+
+  function goBack() {
+    document.getElementById('win-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('picker-screen').style.display = 'block';
+    buildPicker(1); buildPicker(2);
+  }
+
+  // ===== GAME =====
+  let brd = ['','','','','','','','',''];
+  let cur = 1, active = true, scores = [0,0];
+
+  const combos = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  const cells = document.querySelectorAll('.cell');
+
+  cells.forEach(cell => {
+    cell.addEventListener('click', () => {
+      const i = parseInt(cell.dataset.index);
+      if (!active || brd[i] !== '') return;
+      move(i, 1);
+      if (gameMode === 'ai' && active) setTimeout(aiMove, 420);
+    });
+  });
+
+  function move(i, player) {
+    brd[i] = player;
+    cells[i].innerHTML = `<span>${player === 1 ? p1Sym : p2Sym}</span>`;
+    cells[i].classList.add('taken');
+
+    const win = getWin();
+    if (win) {
+      win.forEach(x => cells[x].classList.add('winner'));
+      active = false;
+      scores[player-1]++;
+      document.getElementById('score1').textContent = scores[0];
+      document.getElementById('score2').textContent = scores[1];
+      setTimeout(() => showWin(player), 350);
+      return;
+    }
+
+    if (brd.every(c => c !== '')) {
+      document.getElementById('status').textContent = "It's a draw! 🤝";
+      active = false;
+      return;
+    }
+
+    cur = player === 1 ? 2 : 1;
+    const sym = cur === 1 ? p1Sym : p2Sym;
+    const name = cur === 1 ? 'Player 1' : (gameMode === 'ai' ? 'AI 🤖' : 'Player 2');
+    document.getElementById('status').textContent = `${name}'s turn ${sym}`;
+  }
+
+  function aiMove() {
+    let m = best(2); if (m===-1) m = best(1);
+    if (m===-1 && brd[4]==='') m = 4;
+    if (m===-1) {
+      const emp = brd.map((v,i)=>v===''?i:-1).filter(i=>i!==-1);
+      m = emp[Math.floor(Math.random()*emp.length)];
+    }
+    if (m!==-1) move(m,2);
+  }
+
+  function best(p) {
+    for (let [a,b,c] of combos) {
+      const v = [brd[a],brd[b],brd[c]];
+      if (v.filter(x=>x===p).length===2 && v.includes(''))
+        return [a,b,c][v.indexOf('')];
+    }
+    return -1;
+  }
+
+  function getWin() {
+    for (let [a,b,c] of combos)
+      if (brd[a]!=='' && brd[a]===brd[b] && brd[a]===brd[c]) return [a,b,c];
+    return null;
+  }
+
+  function showWin(player) {
+    const name = player===1 ? `Player 1 ${p1Sym}` : (gameMode==='ai' ? `AI ${p2Sym}` : `Player 2 ${p2Sym}`);
+    document.getElementById('win-msg').textContent = `${name} Wins! 🎉`;
+    document.getElementById('win-sub').textContent = `Score: ${scores[0]} — ${scores[1]}`;
+    document.getElementById('win-screen').style.display = 'flex';
+    if (player === 1 || gameMode === '2player') confetti();
+  }
+
+  function confetti() {
+    const colors = ['#ff6b9d','#c44dff','#6b9dff','#ffdd57','#ff9f43','#00d2d3','#ff6b6b','#a8ff78'];
+    for (let i=0; i<100; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        const size = Math.random()*8+6;
+        el.style.cssText = `left:${Math.random()*100}vw;width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${Math.random()*2+1.5}s;border-radius:${Math.random()>.5?'50%':'2px'}`;
+        document.body.appendChild(el);
+        setTimeout(()=>el.remove(), 4000);
+      }, i*25);
+    }
+  }
+
+  function restartGame() {
+    resetBoard();
+    document.getElementById('win-screen').style.display = 'none';
+  }
+
+  function resetBoard() {
+    brd = ['','','','','','','','',''];
+    active = true; cur = 1;
+    document.getElementById('status').textContent = `Player 1's turn ${p1Sym}`;
+    cells.forEach(c => { c.innerHTML=''; c.classList.remove('taken','winner'); });
+  }
+</script>
+</body>
+</html>
